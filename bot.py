@@ -147,3 +147,65 @@ async def status_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def check_be_and_tp1(app):
     for pair, trade in list(active_trades.items()):
+        try:
+            df = yf.download(PAIRS[pair], period="1d", interval="5m", progress=False, auto_adjust=True)
+            if df.empty: continue
+            price = float(df['Close'].iloc[-1])
+            is_buy = trade['dir']=="BULLISH"
+            hit_tp1 = (price >= trade['tp1']) if is_buy else (price <= trade['tp1'])
+            hit_tp2 = (price >= trade['tp2']) if is_buy else (price <= trade['tp2'])
+            hit_sl = (price <= trade['sl']) if is_buy else (price >= trade['sl'])
+            if hit_tp2:
+                await app.bot.send_message(chat_id=CHAT_ID, text=f"🎯 TP2 HIT | {pair} {trade['dir']}\nPrice {price:.2f} reached DOL Target {trade['tp2']:.2f}\nClose remaining position. ✅")
+                del active_trades[pair]
+            elif hit_tp1 and not trade.get('tp1_sent'):
+                await app.bot.send_message(chat_id=CHAT_ID, text=f"🔒 TP1 HIT + BREAKEVEN ALERT | {pair} {trade['dir']}\nPrice {price:.2f} hit TP1 {trade['tp1']:.2f}\n👉 ACTION NOW:\n1. Close 50% profit\n2. Move SL to Entry ({trade['entry']:.2f}) = BREAKEVEN\n3. Let rest run to TP2 {trade['tp2']:.2f}\nYou are now RISK FREE.")
+                trade['tp1_sent']=True
+            elif hit_sl:
+                await app.bot.send_message(chat_id=CHAT_ID, text=f"❌ SL HIT | {pair} {trade['dir']}\nPrice {price:.2f} hit SL. Trade closed.")
+                del active_trades[pair]
+        except Exception as e: print(e)
+
+async def auto_scan(app):
+    while True:
+        await check_be_and_tp1(app)
+        today=datetime.now().strftime("%Y-%m-%d")
+        for pair in PAIRS:
+            try:
+                res=analyze(pair)
+                if not res or not res['dir']: continue
+                if res['score']>=4:
+                    key=f"{today}-{pair}-{res['dir']}"
+                    if key not in sent_today:
+                        await app.bot.send_message(chat_id=CHAT_ID, text=format_msg(res))
+                        active_trades[pair]={"entry":res['entry'],"sl":res['sl'],"tp1":res['tp1'],"tp2":res['tp2'],"dir":res['dir'],"tp1_sent":False}
+                        sent_today.add(key)
+                elif res['score']==3:
+                    key=f"watch-{today}-{pair}-{res['dir']}"
+                    if key not in sent_watchlist:
+                        await app.bot.send_message(chat_id=CHAT_ID, text=format_msg(res, is_watchlist=True))
+                        sent_watchlist.add(key)
+            except Exception as e: print(f"Error {pair}: {e}")
+        await asyncio.sleep(300)
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.end_headers(); self.wfile.write(b"Bot is alive")
+    def log_message(self, *args): pass
+
+def run_health_server():
+    port = int(os.environ.get("PORT", 8000))
+    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+
+async def main():
+    threading.Thread(target=run_health_server, daemon=True).start()
+    app = ApplicationBuilder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start_cmd))
+    app.add_handler(CommandHandler("check", check_cmd))
+    app.add_handler(CommandHandler("status", status_cmd))
+    asyncio.create_task(auto_scan(app))
+    print("Bot Live on Render...")
+    await app.run_polling()
+
+if __name__=="__main__":
+    asyncio.run(main())
