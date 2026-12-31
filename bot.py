@@ -114,9 +114,8 @@ PLAN:
 WHY THIS TRADE:
 {chr(10).join(res['reasons'])}
 Risk 1% max.
-"""
-async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("✅ ICT Bot LIVE on Render\n\n/check XAUUSD\n/check ALL\n/status")
+"""async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"✅ ICT Bot LIVE on Render\nYour Chat ID is: {update.effective_chat.id}\n\n/check XAUUSD\n/check ALL\n/status")
 async def check_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not context.args:
         await update.message.reply_text("Use: /check XAUUSD or /check ALL"); return
