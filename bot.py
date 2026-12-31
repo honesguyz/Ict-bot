@@ -5,7 +5,7 @@
 ‎from telegram import Update
 ‎from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 ‎import pytz
-‎TOKEN = "9110047923:AAGpHz2XcOsTSBlJhvzXhxQlETVLTNAnp4s"
+‎TOKEN = "9110047923:AAEpCKwlzw1ANAsGI7hpnCgeCnyVhtDeC8w"
 ‎CHAT_ID = "6212111847"
 ‎PAIRS = {"XAUUSD":"GC=F","EURUSD":"EURUSD=X","GBPUSD":"GBPUSD=X","BTCUSD":"BTC-USD","NASDAQ":"NQ=F"}
 ‎SMT_MAP = {"EURUSD":"GBPUSD","GBPUSD":"EURUSD","XAUUSD":"DX-Y.NYB","BTCUSD":"NASDAQ","NASDAQ":"BTCUSD"}
