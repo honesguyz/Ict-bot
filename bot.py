@@ -6,7 +6,7 @@ from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 import pytz
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
-CHAT_ID = "6212111847"
+CHAT_ID = "9110047923"
 PAIRS = {"XAUUSD":"GC=F","EURUSD":"EURUSD=X","GBPUSD":"GBPUSD=X","BTCUSD":"BTC-USD","NASDAQ":"NQ=F"}
 SMT_MAP = {"EURUSD":"GBPUSD","GBPUSD":"EURUSD","XAUUSD":"DX-Y.NYB","BTCUSD":"NASDAQ","NASDAQ":"BTCUSD"}
 sent_today = set()
