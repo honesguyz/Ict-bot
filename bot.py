@@ -189,23 +189,26 @@ async def auto_scan(app):
         await asyncio.sleep(300)
 
 class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
+    def do_GET(self)
         self.send_response(200); self.end_headers(); self.wfile.write(b"Bot is alive")
     def log_message(self, *args): pass
 
 def run_health_server():
-    port = int(os.environ.get("PORT", 8000))
+    port = int(os.environ.get("PORT, 8000))
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
-async def main():
+async def post_init(app):
+    asyncio.create_task(auto_scan(app))
+
+def main():
     threading.Thread(target=run_health_server, daemon=True).start()
     app = ApplicationBuilder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start_cmd))
     app.add_handler(CommandHandler("check", check_cmd))
     app.add_handler(CommandHandler("status", status_cmd))
-    asyncio.create_task(auto_scan(app))
+    app.post_init = post_init
     print("Bot Live on Render...")
-    await app.run_polling()
+    app.run_polling()
 
 if __name__=="__main__":
-    asyncio.run(main())
+    main()
