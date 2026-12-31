@@ -196,6 +196,11 @@ def run_health_server():
     port = int(os.environ.get("PORT", 8000))
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 async def post_init(app):
+    try:
+        await app.bot.delete_webhook(drop_pending_updates=True)
+        print("Webhook deleted, polling started")
+    except Exception as e:
+        print(f"Webhook delete: {e}")
     asyncio.create_task(auto_scan(app))
 def main():
     threading.Thread(target=run_health_server, daemon=True).start()
@@ -204,6 +209,6 @@ def main():
     app.add_handler(CommandHandler("check", check_cmd))
     app.add_handler(CommandHandler("status", status_cmd))
     print("Bot Live on Render...")
-    app.run_polling()
+    app.run_polling(drop_pending_updates=True, allowed_updates=Update.ALL_TYPES)
 if __name__=="__main__":
     main()
