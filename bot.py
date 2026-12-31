@@ -6,7 +6,7 @@ from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 import pytz
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
-CHAT_ID = "6212111847"
+CHAT_ID = os.environ.get("CHAT_ID", "6212111847")
 PAIRS = {"XAUUSD":"GC=F","EURUSD":"EURUSD=X","GBPUSD":"GBPUSD=X","BTCUSD":"BTC-USD","NASDAQ":"NQ=F"}
 SMT_MAP = {"EURUSD":"GBPUSD","GBPUSD":"EURUSD","XAUUSD":"DX-Y.NYB","BTCUSD":"NASDAQ","NASDAQ":"BTCUSD"}
 sent_today = set()
@@ -114,9 +114,14 @@ PLAN:
 WHY THIS TRADE:
 {chr(10).join(res['reasons'])}
 Risk 1% max.
-"""async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(f"✅ ICT Bot LIVE on Render\nYour Chat ID is: {update.effective_chat.id}\n\n/check XAUUSD\n/check ALL\n/status")
+"""
+async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    global CHAT_ID
+    CHAT_ID = str(update.effective_chat.id)
+    await update.message.reply_text(f"✅ ICT Bot LIVE on Render\nYour Chat ID is: {CHAT_ID}\nSaved! You will now get auto signals here.\n\n/check XAUUSD\n/check ALL\n/status")
 async def check_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    global CHAT_ID
+    CHAT_ID = str(update.effective_chat.id)
     if not context.args:
         await update.message.reply_text("Use: /check XAUUSD or /check ALL"); return
     arg = context.args[0].upper()
@@ -133,7 +138,7 @@ async def check_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def status_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     ny=datetime.now(pytz.timezone("America/New_York"))
     active = "\n".join([f"{k}: {v['dir']} @ {v['entry']:.2f}" for k,v in active_trades.items()]) or "No active trades"
-    await update.message.reply_text(f"🟢 Bot Running on Render\nNY Time: {ny.strftime('%H:%M')}\nActive:\n{active}")
+    await update.message.reply_text(f"🟢 Bot Running on Render\nNY Time: {ny.strftime('%H:%M')}\nYour Chat ID: {CHAT_ID}\nActive:\n{active}")
 async def check_be_and_tp1(app):
     for pair, trade in list(active_trades.items()):
         try:
@@ -165,13 +170,21 @@ async def auto_scan(app):
                 if res['score']>=4:
                     key=f"{today}-{pair}-{res['dir']}"
                     if key not in sent_today:
-                        await app.bot.send_message(chat_id=CHAT_ID, text=format_msg(res))
+                        try:
+                            await app.bot.send_message(chat_id=CHAT_ID, text=format_msg(res))
+                        except Exception as e:
+                            print(f"Skip auto send to {CHAT_ID}: {e} - waiting for user to send /start first")
+                            continue
                         active_trades[pair]={"entry":res['entry'],"sl":res['sl'],"tp1":res['tp1'],"tp2":res['tp2'],"dir":res['dir'],"tp1_sent":False}
                         sent_today.add(key)
                 elif res['score']==3:
                     key=f"watch-{today}-{pair}-{res['dir']}"
                     if key not in sent_watchlist:
-                        await app.bot.send_message(chat_id=CHAT_ID, text=format_msg(res, is_watchlist=True))
+                        try:
+                            await app.bot.send_message(chat_id=CHAT_ID, text=format_msg(res, is_watchlist=True))
+                        except Exception as e:
+                            print(f"Skip watchlist send: {e}")
+                            continue
                         sent_watchlist.add(key)
             except Exception as e: print(f"Error {pair}: {e}")
         await asyncio.sleep(300)
@@ -186,11 +199,10 @@ async def post_init(app):
     asyncio.create_task(auto_scan(app))
 def main():
     threading.Thread(target=run_health_server, daemon=True).start()
-    app = ApplicationBuilder().token(TOKEN).build()
+    app = ApplicationBuilder().token(TOKEN).post_init(post_init).build()
     app.add_handler(CommandHandler("start", start_cmd))
     app.add_handler(CommandHandler("check", check_cmd))
     app.add_handler(CommandHandler("status", status_cmd))
-    app.post_init = post_init
     print("Bot Live on Render...")
     app.run_polling()
 if __name__=="__main__":
