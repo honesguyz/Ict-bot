@@ -5,17 +5,13 @@ from datetime import datetime
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 import pytz
-
 TOKEN = os.environ.get("TELEGRAM_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
-
 PAIRS = {"XAUUSD":"GC=F","EURUSD":"EURUSD=X","GBPUSD":"GBPUSD=X","BTCUSD":"BTC-USD","NASDAQ":"NQ=F"}
 SMT_MAP = {"EURUSD":"GBPUSD","GBPUSD":"EURUSD","XAUUSD":"DX-Y.NYB","BTCUSD":"NASDAQ","NASDAQ":"BTCUSD"}
-
 sent_today = set()
 sent_watchlist = set()
 active_trades = {}
-
 def get_data(ticker, tf):
     interval = "60m" if tf=="H4" else "15m"
     df = yf.download(ticker, period="10d", interval=interval, progress=False, auto_adjust=True)
@@ -25,7 +21,6 @@ def get_data(ticker, tf):
     if tf == "H4":
         df = df.set_index('Datetime').resample('4h').agg({'Open':'first','High':'max','Low':'min','Close':'last'}).dropna().reset_index()
     return df
-
 def analyze(pair):
     ticker = PAIRS[pair]
     h4 = get_data(ticker, "H4")
@@ -90,7 +85,6 @@ def analyze(pair):
     elif score==3: prob="👀 LOW - WATCHLIST ONLY"
     else: prob="NO TRADE"
     return {"pair":pair,"dir":direction,"prob":prob,"score":score,"entry":entry,"sl":sl,"tp1":tp1,"tp2":tp2,"reasons":reasons,"rr":rr}
-
 def format_msg(res, is_watchlist=False):
     if not res['dir']:
         return f"❌ {res['pair']} - NO SETUP\nNo H4 Sweep yet.\n{chr(10).join(res['reasons'])}"
@@ -121,10 +115,8 @@ WHY THIS TRADE:
 {chr(10).join(res['reasons'])}
 Risk 1% max.
 """
-
 async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("✅ ICT Bot LIVE on Render\n\n/check XAUUSD\n/check ALL\n/status")
-
 async def check_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not context.args:
         await update.message.reply_text("Use: /check XAUUSD or /check ALL"); return
@@ -139,12 +131,10 @@ async def check_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Pairs: XAUUSD, EURUSD, GBPUSD, BTCUSD, NASDAQ"); return
     res=analyze(arg)
     if res: await update.message.reply_text(format_msg(res, is_watchlist=(res['score']==3)))
-
 async def status_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     ny=datetime.now(pytz.timezone("America/New_York"))
     active = "\n".join([f"{k}: {v['dir']} @ {v['entry']:.2f}" for k,v in active_trades.items()]) or "No active trades"
     await update.message.reply_text(f"🟢 Bot Running on Render\nNY Time: {ny.strftime('%H:%M')}\nActive:\n{active}")
-
 async def check_be_and_tp1(app):
     for pair, trade in list(active_trades.items()):
         try:
@@ -165,7 +155,6 @@ async def check_be_and_tp1(app):
                 await app.bot.send_message(chat_id=CHAT_ID, text=f"❌ SL HIT | {pair} {trade['dir']}\nPrice {price:.2f} hit SL. Trade closed.")
                 del active_trades[pair]
         except Exception as e: print(e)
-
 async def auto_scan(app):
     while True:
         await check_be_and_tp1(app)
@@ -187,19 +176,15 @@ async def auto_scan(app):
                         sent_watchlist.add(key)
             except Exception as e: print(f"Error {pair}: {e}")
         await asyncio.sleep(300)
-
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200); self.end_headers(); self.wfile.write(b"Bot is alive")
     def log_message(self, *args): pass
-
 def run_health_server():
     port = int(os.environ.get("PORT", 8000))
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
-
 async def post_init(app):
     asyncio.create_task(auto_scan(app))
-
 def main():
     threading.Thread(target=run_health_server, daemon=True).start()
     app = ApplicationBuilder().token(TOKEN).build()
@@ -209,10 +194,5 @@ def main():
     app.post_init = post_init
     print("Bot Live on Render...")
     app.run_polling()
-
-if __name__=="__main__":
-    main() Render...")
-    app.run_polling()
-
 if __name__=="__main__":
     main()
