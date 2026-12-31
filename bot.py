@@ -194,7 +194,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args): pass
 
 def run_health_server():
-    port = int(os.environ.get("PORT, 8000))
+        port = int(os.environ.get("PORT", 8000))
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
 async def post_init(app):
