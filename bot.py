@@ -5,7 +5,7 @@ from datetime import datetime
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 import pytz
-TOKEN = os.environ.get("TELEGRAM_TOKEN")
+TOKEN = os.environ.get("9154305683:AAEA80FN2OHgWSaFSn1nDY9TgMlvH0AO6nA")
 CHAT_ID = os.environ.get("CHAT_ID")
 PAIRS = {"XAUUSD":"GC=F","EURUSD":"EURUSD=X","GBPUSD":"GBPUSD=X","BTCUSD":"BTC-USD","NASDAQ":"NQ=F"}
 SMT_MAP = {"EURUSD":"GBPUSD","GBPUSD":"EURUSD","XAUUSD":"DX-Y.NYB","BTCUSD":"NASDAQ","NASDAQ":"BTCUSD"}
