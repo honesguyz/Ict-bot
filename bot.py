@@ -1,11 +1,11 @@
-import asyncio, os, threading
+‎import asyncio, os, threading
 ‎from http.server import BaseHTTPRequestHandler, HTTPServer
 ‎import yfinance as yf, pandas as pd
 ‎from datetime import datetime
 ‎from telegram import Update
 ‎from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 ‎import pytz
-‎TOKEN = "9154305683:AAEA80FN2OHgWSaFSn1nDY9TgMlvH0AO6nA"
+‎TOKEN = "9110047923:AAGpHz2XcOsTSBlJhvzXhxQlETVLTNAnp4s"
 ‎CHAT_ID = "6212111847"
 ‎PAIRS = {"XAUUSD":"GC=F","EURUSD":"EURUSD=X","GBPUSD":"GBPUSD=X","BTCUSD":"BTC-USD","NASDAQ":"NQ=F"}
 ‎SMT_MAP = {"EURUSD":"GBPUSD","GBPUSD":"EURUSD","XAUUSD":"DX-Y.NYB","BTCUSD":"NASDAQ","NASDAQ":"BTCUSD"}
